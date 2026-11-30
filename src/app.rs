@@ -37,6 +37,9 @@ pub fn App() -> Element {
                 Pages::Home => rsx! {
                     crate::pages::home::Home {}
                 },
+                Pages::Gallery => rsx! {
+                    crate::pages::gallery::Gallery {}
+                },
                 Pages::Settings => rsx! {
                     crate::pages::settings::Settings {}
                 },

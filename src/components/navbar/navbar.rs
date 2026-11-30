@@ -1,5 +1,5 @@
 use crate::components::navbar::NavButton;
-use dioxus_icons::lucide::{House, Settings};
+use dioxus_icons::lucide::{House, Settings, Images};
 use dioxus::prelude::*;
 
 #[css_module("/src/components/navbar/style.css")]
@@ -9,6 +9,7 @@ struct Styles;
 pub enum Pages {
     Home,
     Settings,
+    Gallery
 }
 
 #[derive(PartialEq, Clone, Props)]
@@ -24,6 +25,12 @@ pub fn Navbar(props: NavbarProps) -> Element {
                 NavButton {
                     icon: House,
                     linked_page: Pages::Home,
+                    active_page: props.active_page.clone(),
+                }
+
+                NavButton {
+                    icon: Images,
+                    linked_page: Pages::Gallery,
                     active_page: props.active_page.clone(),
                 }
 
