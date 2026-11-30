@@ -4,7 +4,7 @@ use simpics_shared::ScreenshotEntry;
 use wasm_bindgen::{ JsValue, prelude::Closure };
 use std::{ cell::{ Cell, RefCell }, rc::Rc };
 
-use crate::utils::js_cmds;
+use crate::{components::image_display::Blurred_Bg_Image, utils::js_cmds};
 
 #[css_module("/src/pages/gallery.css")]
 struct Styles;
@@ -93,7 +93,7 @@ pub fn Gallery() -> Element {
 
             div { class: Styles::grid,
                 for path in img_list {
-                    img { class: Styles::img, src: "{path}" }
+                    Blurred_Bg_Image { path }
                 }
             }
 
