@@ -1,4 +1,4 @@
-use crate::components::navbar::{NavButton, NavSection};
+use crate::components::navbar::NavButton;
 use dioxus_icons::lucide::{House, Settings};
 use dioxus::prelude::*;
 
@@ -20,21 +20,22 @@ pub struct NavbarProps {
 pub fn Navbar(props: NavbarProps) -> Element {
     rsx! {
         nav { class: Styles::navbar,
-            NavSection { title: "Workspace",
+            div {
                 NavButton {
-                    text: "Home",
                     icon: House,
                     linked_page: Pages::Home,
                     active_page: props.active_page.clone(),
                 }
 
                 NavButton {
-                    text: "Settings",
                     icon: Settings,
                     linked_page: Pages::Settings,
                     active_page: props.active_page.clone(),
                 }
             }
+
+            h1 { "AEROLENS" }
+        
         }
     }
 }

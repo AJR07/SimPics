@@ -1,54 +1,31 @@
 .navbar {
-  display: flex;
-  flex-direction: column;
-  width: 12.5rem;
-  height: 100vh;
-  border-right: 1px solid rgb(var(--primary-rgb) / 0.2);
-  color: var(--secondary-color-4);
-  padding-top: 2rem;
-  padding-left: 0.25rem;
-  background: radial-gradient(circle at 50% 5%, rgb(var(--primary-rgb) / 0.15) 0, transparent 10rem);
+    display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center; /* Vertically centers items */
+  width: 100vw;
+  height: 3rem;
+  border-bottom: 1px solid rgb(var(--primary-rgb) / 0.2);
+  padding: 0.25rem;
 }
 
-.navbutton {
-  width: 100%;
-  padding-left: 0.75rem;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 0.5rem;
-  border: none;
-  background-color: black;
-  color: var(--secondary-color-4);
-  border-radius: 3px;
-  background: transparent;
+/* left container */
+.navbar:nth-child(1) {
+  justify-self: left;
 }
 
-.navbutton-icon-selected {
-  color: rgb(var(--primary-rgb) / 0.6);
+/* middle logo */
+.navbar > :nth-child(2) {
+  margin: 0;
+  justify-self: center;
 }
 
-.navbutton:hover,
-.navbutton-selected {
-  cursor: pointer;
-  border-left: 2px solid rgb(var(--primary-rgb) / 0.3);
-  background: linear-gradient(
-    90deg,
-    rgb(var(--primary-rgb) / 0.15) 0%,
-    rgb(0, 0, 0) 100%
-  );
-  color: var(--secondary-color-6);
+/* right container */
+.navbar:nth-child(3) {
+  justify-self: right;
 }
 
 .navsection {
   display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.navsection > p {
-  padding-left: 0.75rem;
-  margin: 0;
-  font-size: 1rem;
-  font-weight: bold;
+  flex-direction: row;
+  gap: 0.3rem;
 }
