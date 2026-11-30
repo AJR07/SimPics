@@ -5,7 +5,7 @@
   width: 100%;
   height: auto;
   overflow: hidden;
-  border: 1px solid var(--secondary-color-4);
+  border: 1px solid rgb(var(--secondary-rgb)/ 0.7);
 }
 
 .overlay {

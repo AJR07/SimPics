@@ -45,7 +45,7 @@ html[data-theme="light"] [class~="dxc-system"] {
   --primary-color-7: var(--dark, #d7ffda) var(--light, #d7ffda);
 
   /* Secondary colors */
-  --secondary-rgb: 0 0 0;
+  --secondary-rgb: 255 255 255;
   --secondary-color: var(--dark, #000) var(--light, #000);
   --secondary-color-1: var(--dark, #0a0a0a) var(--light, #0a0a0a);
   --secondary-color-2: var(--dark, #1a1a1a) var(--light, #1a1a1a);
