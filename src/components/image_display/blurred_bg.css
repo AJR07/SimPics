@@ -6,6 +6,12 @@
   height: auto;
   overflow: hidden;
   border: 1px solid rgb(var(--secondary-rgb)/ 0.7);
+  transition: scale ease-in 0.1s;
+  scale: 1;
+}
+
+.blurred-container:hover {
+  scale: 1.02;
 }
 
 .overlay {
