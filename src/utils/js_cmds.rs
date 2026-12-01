@@ -7,7 +7,7 @@ use js_sys::Function;
 
 #[wasm_bindgen]
 extern "C" {
-    #[wasm_bindgen(js_name = convertFileSrc, js_namespace = ["__TAURI__", "core"])]
+     #[wasm_bindgen(js_name = convertFileSrc, js_namespace = ["__TAURI__", "core"])]
     pub fn convert_file_src(file_path: &str) -> String;
 
     #[wasm_bindgen(catch, js_namespace = ["window", "__TAURI__", "core"], js_name = invoke)]

@@ -1,10 +1,10 @@
 use dioxus::prelude::*;
 use serde_json::Value::Null;
-use simpics_shared::ScreenshotEntry;
+use simpics_shared::{ ScreenshotEntry, ScreenshotEntryData };
 use wasm_bindgen::{ JsValue, prelude::Closure };
 use std::{ cell::{ Cell, RefCell }, rc::Rc };
 
-use crate::{components::image_display::Blurred_Bg_Image, utils::js_cmds};
+use crate::{ components::image_display::Blurred_Bg_Image, utils::js_cmds };
 
 #[css_module("/src/pages/gallery.css")]
 struct Styles;
@@ -62,7 +62,9 @@ pub fn Gallery() -> Element {
                     }
                 }
                 // Normal case: store it so use_drop can stop it later
-                Ok(listener) => *unlisten.borrow_mut() = Some(listener),
+                Ok(listener) => {
+                    *unlisten.borrow_mut() = Some(listener);
+                }
                 Err(error) => status.set(Some(format!("couldn't initiate listener: {error:?}"))),
             }
         }
@@ -78,11 +80,11 @@ pub fn Gallery() -> Element {
     });
 
     // Recomputed each render; flatten() yields nothing while the list is None
-    let img_list: Vec<String> = screenshot_list
+    let img_list: Vec<ScreenshotEntryData> = screenshot_list
         .read()
         .iter()
         .flatten()
-        .map(|s| js_cmds::convert_file_src(&s.path))
+        .map(|s| s.with_data_path(js_cmds::convert_file_src(&s.path)))
         .collect();
 
     rsx! {
@@ -92,15 +94,8 @@ pub fn Gallery() -> Element {
             }
 
             div { class: Styles::grid,
-                for path in img_list {
-                    Blurred_Bg_Image { path }
-                }
-            }
-
-            if let Some(list) = screenshot_list() {
-                p { "Number of Rows: {list.len()}" }
-                for screenshot_entry in list.iter() {
-                    p { "Name: {screenshot_entry.name}, Date: {screenshot_entry.date}" }
+                for img in img_list {
+                    Blurred_Bg_Image { img }
                 }
             }
         }
