@@ -2,7 +2,7 @@ use chrono::{DateTime, Utc};
 use image::ImageReader;
 use std::{fs, path::Path};
 
-use crate::db::screenshot_schema::Model;
+use crate::db::schema::screenshot::{Model, Tags};
 
 pub fn get_file_details(file_path: &Path) -> Result<Model, String> {
     let metadata = fs
@@ -20,9 +20,20 @@ pub fn get_file_details(file_path: &Path) -> Result<Model, String> {
     let date_utc: DateTime<Utc> = date.into();
 
     Ok(Model {
+        id: 0,
         name,
-        date: date_utc,
+        date_file: date_utc,
         path: file_path.to_string_lossy().to_string(),
+        is_favorite: false,
+        notes: String::new(),
+        tags: Tags::default(),
+        simulator: None,
+        aircraft: None,
+        date_sim: None,
+        phase_of_flight: None,
+        latitude: None,
+        longitude: None,
+        altitude: None,
     })
 }
 

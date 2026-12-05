@@ -3,7 +3,7 @@ use std::fs;
 use tauri::AppHandle;
 
 use crate::{
-    db::{ commands, screenshot_schema::{ Model, OptionalModel } },
+    db::{ commands, schema::screenshot::{ Model, OptionalModel } },
     fs::utils::{ get_file_details, is_image_file },
 };
 
@@ -86,7 +86,7 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
         .collect();
 
     let mut to_insert: Vec<Model> = Vec::new();
-    let mut to_update: Vec<(String, OptionalModel)> = Vec::new();
+    let mut to_update: Vec<(i64, OptionalModel)> = Vec::new();
 
     for scanned in file_list {
         match old_map.remove(&scanned.name) {
@@ -96,15 +96,26 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
             // 2. In both, but the date differs -> updated
             // (compare in seconds, see note below)
             Some(old) if
-                old.date.timestamp() != scanned.date.timestamp() ||
+                old.date_file.timestamp() != scanned.date_file.timestamp() ||
                 old.path != scanned.path
             => {
                 to_update.push((
-                    old.name,
+                    old.id,
                     OptionalModel {
-                        date: Some(scanned.date),
+                        id: None,
+                        date_file: Some(scanned.date_file),
                         path: Some(scanned.path),
                         name: None,
+                        is_favorite: None,
+                        notes: None,
+                        tags: None,
+                        simulator: None,
+                        aircraft: None,
+                        date_sim: None,
+                        phase_of_flight: None,
+                        latitude: None,
+                        longitude: None,
+                        altitude: None,
                     },
                 ));
             }
@@ -136,24 +147,24 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
         }
     }
 
-    for (name, patch) in to_update {
-        match commands::update_entry(name.clone(), patch.clone()).await {
+    for (id, patch) in to_update {
+        match commands::update_entry(id, patch.clone()).await {
             Ok(true) => tracing::warn!("Updated {patch:?}"),
-            Ok(false) => tracing::warn!("Update skipped, {name} is no longer in the DB"),
+            Ok(false) => tracing::warn!("Update skipped, screenshot {id} is no longer in the DB"),
             Err(e) => {
-                tracing::error!("Cannot update entry {name} due to: {e}");
+                tracing::error!("Cannot update screenshot {id} due to: {e}");
                 failures += 1;
             }
         }
     }
 
     for entry in to_delete {
-        let name = entry.name;
-        match commands::delete_entry(name.clone()).await {
-            Ok(true) => tracing::warn!("Deleted {name}"),
-            Ok(false) => tracing::warn!("Delete skipped, {name} is already gone from the DB"),
+        let id = entry.id;
+        match commands::delete_entry(id).await {
+            Ok(true) => tracing::warn!("Deleted screenshot {id}"),
+            Ok(false) => tracing::warn!("Delete skipped, screenshot {id} is already gone from the DB"),
             Err(e) => {
-                tracing::error!("Cannot delete entry {name} due to: {e}");
+                tracing::error!("Cannot delete screenshot {id} due to: {e}");
                 failures += 1;
             }
         }

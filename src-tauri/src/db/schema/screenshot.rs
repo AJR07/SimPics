@@ -1,7 +1,42 @@
 use sea_orm::entity::prelude::*;
+use sea_orm::{TryGetableFromJson, Value};
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use optional_struct::*;
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Tags(pub Vec<String>);
+
+impl TryGetableFromJson for Tags {}
+
+impl From<Tags> for Value {
+    fn from(tags: Tags) -> Self {
+        Value::Json(serde_json::to_value(tags).ok().map(Box::new))
+    }
+}
+
+impl sea_orm::sea_query::ValueType for Tags {
+    fn try_from(value: Value) -> Result<Self, sea_orm::sea_query::ValueTypeErr> {
+        match value {
+            Value::Json(Some(value)) =>
+                serde_json::from_value(*value).map_err(|_| sea_orm::sea_query::ValueTypeErr),
+            _ => Err(sea_orm::sea_query::ValueTypeErr),
+        }
+    }
+
+    fn type_name() -> String {
+        "Tags".to_owned()
+    }
+
+    fn array_type() -> sea_orm::sea_query::ArrayType {
+        sea_orm::sea_query::ArrayType::Json
+    }
+
+    fn column_type() -> sea_orm::sea_query::ColumnType {
+        sea_orm::sea_query::ColumnType::Json
+    }
+}
 
 //^ UPDATE update_entry if u change properties here
 
@@ -21,7 +56,7 @@ pub struct Model {
     // ^ user input
     pub is_favorite: bool,
     pub notes: String,
-    pub tags: Vec<String>,  // TODO: Change
+    pub tags: Tags,
 
     // ^ sim metadata
     pub simulator: Option<String>,  // TODO: Change

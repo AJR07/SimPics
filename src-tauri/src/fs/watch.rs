@@ -13,7 +13,7 @@ use std::path::{ Path, PathBuf };
 use std::sync::Mutex;
 
 use crate::{
-    db::{ self, screenshot_schema::OptionalModel },
+    db::{ self, schema::screenshot::OptionalModel },
     fs::utils::{ file_name_string, get_file_details, is_image_file },
 };
 
@@ -104,12 +104,37 @@ async fn rename_entry(old_path: &Path, new_path: &Path) {
     let new_path_str = new_path.to_string_lossy().to_string();
 
     let modify_obj = OptionalModel {
+        id: None,
         path: Some(new_path_str.clone()),
         name: Some(new_name),
-        date: None,
+        date_file: None,
+        is_favorite: None,
+        notes: None,
+        tags: None,
+        simulator: None,
+        aircraft: None,
+        date_sim: None,
+        phase_of_flight: None,
+        latitude: None,
+        longitude: None,
+        altitude: None,
     };
 
-    match db::commands::update_entry(old_name, modify_obj).await {
+    let entry = match db::commands::get_entry_by_name(old_name.clone()).await {
+        Ok(Some(entry)) => entry,
+        Ok(None) => {
+            tracing::error!(
+                "WATCH x DB ERROR when applying update event: {old_path_str} does not exist"
+            );
+            return;
+        }
+        Err(e) => {
+            tracing::error!("WATCH x DB ERROR when looking up {old_path_str}: {e}");
+            return;
+        }
+    };
+
+    match db::commands::update_entry(entry.id, modify_obj).await {
         Ok(true) => tracing::warn!("Updated {old_path_str} to {new_path_str}"),
         Ok(false) =>
             tracing::error!(
@@ -207,7 +232,7 @@ pub async fn watch<P: AsRef<Path>>(app: AppHandle, path: P) -> notify::Result<()
                                 tracing::error!("WATCH ERROR File Name not found");
                                 continue;
                             };
-                            match db::commands::delete_entry(file_name.clone()).await {
+                            match db::commands::delete_entry_by_name(file_name.clone()).await {
                                 Ok(true) => tracing::warn!("Deleted {file_name}"),
                                 Ok(false) =>
                                     tracing::warn!(

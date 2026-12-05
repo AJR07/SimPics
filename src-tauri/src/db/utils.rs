@@ -12,6 +12,8 @@ pub enum DbError {
     AppHandleNotAvail,
     #[error("multiple rows deleted")]
     MultipleRowsDeleted,
+    #[error("latitude and longitude must be supplied together and within valid ranges")]
+    InvalidCoordinates,
     #[error("no update commanded")]
     NoCommandedUpdate,
     #[error("failed to emit frontend event: {0}")] 

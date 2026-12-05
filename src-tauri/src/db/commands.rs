@@ -1,21 +1,15 @@
 use crate::{
     db::{
-        screenshot_schema::{ Column, Entity, Model, OptionalModel },
-        utils::{ DB_CONN, DbError, conn, full_update_frontend },
+        schema::screenshot::{ActiveModel, Column, Entity, Model, OptionalModel},
+        utils::{DB_CONN, DbError, conn, full_update_frontend},
     },
     fs,
 };
 use sea_orm::{
-    ColumnTrait,
-    QueryFilter,
-    Database,
-    DatabaseConnection,
-    EntityTrait,
-    IntoActiveModel,
-    ModelTrait,
-    sea_query::Expr,
+    ActiveValue::NotSet, ColumnTrait, Database, DatabaseConnection, EntityTrait, IntoActiveModel,
+    QueryFilter, sea_query::Expr,
 };
-use tauri::{ AppHandle };
+use tauri::AppHandle;
 
 pub async fn init(app: AppHandle) -> Result<DatabaseConnection, Box<dyn std::error::Error>> {
     let mut full_path = dirs::data_local_dir().unwrap();
@@ -28,10 +22,12 @@ pub async fn init(app: AppHandle) -> Result<DatabaseConnection, Box<dyn std::err
     let full_path_str = full_path.to_str().unwrap().to_string();
 
     // connect to db
-    tracing::info!("{}", format!("Directory: sqlite:///{}?mode=rwc", full_path_str));
-    let db: DatabaseConnection = Database::connect(
-        format!("sqlite:///{}?mode=rwc", full_path_str)
-    ).await?;
+    tracing::info!(
+        "{}",
+        format!("Directory: sqlite:///{}?mode=rwc", full_path_str)
+    );
+    let db: DatabaseConnection =
+        Database::connect(format!("sqlite:///{}?mode=rwc", full_path_str)).await?;
 
     // lock db connection
     DB_CONN.set(db.to_owned()).unwrap();
@@ -45,37 +41,66 @@ pub async fn init(app: AppHandle) -> Result<DatabaseConnection, Box<dyn std::err
     Ok(db)
 }
 
+fn validate_coordinates(latitude: Option<i32>, longitude: Option<i32>) -> Result<(), DbError> {
+    match (latitude, longitude) {
+        (None, None) => Ok(()),
+        (Some(latitude), Some(longitude))
+            if (-90_000_000..=90_000_000).contains(&latitude)
+                && (-180_000_000..=180_000_000).contains(&longitude) =>
+        {
+            Ok(())
+        }
+        _ => Err(DbError::InvalidCoordinates),
+    }
+}
+
 // If entry not found, returned as None
 #[tauri::command]
-pub async fn get_entry(name: String) -> Result<Option<Model>, DbError> {
+pub async fn get_entry(id: i64) -> Result<Option<Model>, DbError> {
     let db_conn = conn()?;
-    let res: Option<Model> = Entity::find_by_id(name).one(db_conn).await?;
-    Ok(res)
+    Ok(Entity::find_by_id(id).one(db_conn).await?)
+}
+
+pub async fn get_entry_by_name(name: String) -> Result<Option<Model>, DbError> {
+    let db_conn = conn()?;
+    Entity::find()
+        .filter(Column::Name.eq(name))
+        .one(db_conn)
+        .await
+        .map_err(Into::into)
 }
 
 #[tauri::command]
-pub async fn delete_entry(name: String) -> Result<bool, DbError> {
-    // get the entry first, handle errors appropriately
-    let Some(model) = get_entry(name).await? else {
+pub async fn delete_entry(id: i64) -> Result<bool, DbError> {
+    let db_conn = conn()?;
+    let result = Entity::delete_by_id(id).exec(db_conn).await?;
+
+    match result.rows_affected {
+        0 => Ok(false),
+        1 => {
+            full_update_frontend().await?;
+            Ok(true)
+        }
+        _ => Err(DbError::MultipleRowsDeleted),
+    }
+}
+
+pub async fn delete_entry_by_name(name: String) -> Result<bool, DbError> {
+    let Some(entry) = get_entry_by_name(name).await? else {
         return Ok(false);
     };
-
-    let db_conn = conn()?;
-
-    let res = model.delete(db_conn).await?;
-
-    if res.rows_affected <= 1 {
-        full_update_frontend().await?;
-        Ok(res.rows_affected == 1)
-    } else {
-        Err(DbError::MultipleRowsDeleted)
-    }
+    delete_entry(entry.id).await
 }
 
 #[tauri::command]
 pub async fn insert_entry(new_entry: Model) -> Result<(), DbError> {
+    validate_coordinates(new_entry.latitude, new_entry.longitude)?;
+
     let db_conn = conn()?;
-    let active_new_entry = new_entry.into_active_model();
+    let active_new_entry = ActiveModel {
+        id: NotSet,
+        ..new_entry.into_active_model()
+    };
     Entity::insert(active_new_entry).exec(db_conn).await?;
 
     // update frontend
@@ -84,31 +109,42 @@ pub async fn insert_entry(new_entry: Model) -> Result<(), DbError> {
 }
 
 #[tauri::command]
-pub async fn update_entry(
-    old_name: String,
-    updated: OptionalModel,
-) -> Result<bool, DbError> {
+pub async fn update_entry(id: i64, updated: OptionalModel) -> Result<bool, DbError> {
     let db_conn = conn()?;
+    let Some(current) = Entity::find_by_id(id).one(db_conn).await? else {
+        return Ok(false);
+    };
 
-    let mut query = Entity::update_many()
-        .filter(Column::Name.eq(old_name));
+    validate_coordinates(
+        updated.latitude.map(Some).unwrap_or(current.latitude),
+        updated.longitude.map(Some).unwrap_or(current.longitude),
+    )?;
 
+    let mut query = Entity::update_many().filter(Column::Id.eq(id));
     let mut has_updates = false;
 
-    if let Some(name) = updated.name {
-        query = query.col_expr(Column::Name, Expr::value(name));
-        has_updates = true;
+    macro_rules! apply_update {
+        ($field:ident, $column:ident) => {
+            if let Some(value) = updated.$field {
+                query = query.col_expr(Column::$column, Expr::value(value));
+                has_updates = true;
+            }
+        };
     }
 
-    if let Some(date) = updated.date {
-        query = query.col_expr(Column::Date, Expr::value(date));
-        has_updates = true;
-    }
-
-    if let Some(path) = updated.path {
-        query = query.col_expr(Column::Path, Expr::value(path));
-        has_updates = true;
-    }
+    apply_update!(name, Name);
+    apply_update!(date_file, DateFile);
+    apply_update!(path, Path);
+    apply_update!(is_favorite, IsFavorite);
+    apply_update!(notes, Notes);
+    apply_update!(tags, Tags);
+    apply_update!(simulator, Simulator);
+    apply_update!(aircraft, Aircraft);
+    apply_update!(date_sim, DateSim);
+    apply_update!(phase_of_flight, PhaseOfFlight);
+    apply_update!(latitude, Latitude);
+    apply_update!(longitude, Longitude);
+    apply_update!(altitude, Altitude);
 
     // Avoid executing an update with no columns.
     if !has_updates {
@@ -134,14 +170,7 @@ pub async fn get_full_table() -> Result<Vec<Model>, DbError> {
 
 pub async fn close() -> Result<(), DbError> {
     let db_conn = conn()?.clone();
-    // Closing connection here
-    match db_conn.close().await {
-        Ok(()) => tracing::info!("Database closed successfully"),
-        Err(e) =>
-            tracing::info!(
-                "{}",
-                format!("Attempted to close database but encountered an error: {e}")
-            ),
-    }
+    db_conn.close().await?;
+    tracing::info!("Database closed successfully");
     Ok(())
 }
