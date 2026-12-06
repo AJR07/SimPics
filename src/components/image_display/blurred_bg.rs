@@ -1,10 +1,10 @@
 use dioxus::prelude::*;
 use dioxus_icons::{
-    IconProps,
     lucide::{
         ArrowUp, CalendarDays, Clock3, FolderOpen, Heart, Info, MapPin, NotebookPen, Plane,
         PlaneTakeoff, Tags,
     },
+    IconProps,
 };
 use simpics_shared::ScreenshotEntryData;
 
@@ -43,11 +43,11 @@ pub fn Blurred_Bg_Image(img: ScreenshotEntryData) -> Element {
     let created = entry
         .date_file
         .with_timezone(&chrono::Local)
-        .format("%b %d, %Y at %I:%M %p")
+        .format("%b %d, %Y · %H:%M")
         .to_string();
     let simulated = entry.date_sim.map(|date| {
         date.with_timezone(&chrono::Local)
-            .format("%b %d, %Y at %I:%M %p")
+            .format("%b %d, %Y · %H:%M")
             .to_string()
     });
     let coordinates = match (entry.latitude, entry.longitude) {
@@ -63,94 +63,104 @@ pub fn Blurred_Bg_Image(img: ScreenshotEntryData) -> Element {
         div { class: Styles::blurred_container,
             div { class: Styles::overlay,
                 div { class: Styles::details,
-                    div { class: Styles::title_row,
-                        strong { class: Styles::name, "{entry.name}" }
-                        if entry.is_favorite {
-                            span {
-                                class: Styles::favorite,
-                                title: "Favorited",
-                                aria_label: "Favorited",
-                                Heart { size: "17px" }
+                    div { class: Styles::header,
+                        div { class: Styles::title_row,
+                            strong { class: Styles::name, "{entry.name}" }
+                            div { class: Styles::title_actions,
+                                if entry.is_favorite {
+                                    span {
+                                        class: Styles::favorite,
+                                        title: "Favorited",
+                                        aria_label: "Favorited",
+                                        Heart { size: "17px" }
+                                    }
+                                } else {
+                                    button {
+                                        class: Styles::favorite_button,
+                                        r#type: "button",
+                                        title: "Add to favorites",
+                                        aria_label: "Add to favorites",
+                                        disabled: true,
+                                        Heart { size: "17px" }
+                                    }
+                                }
+                                details { class: Styles::metadata,
+                                    summary {
+                                        title: "More details",
+                                        aria_label: "More image details",
+                                        Info { size: "16px" }
+                                    }
+                                    div { class: Styles::metadata_content,
+                                        if let Some(simulator) = &entry.simulator {
+                                            MetadataItem {
+                                                icon: Plane,
+                                                label: "Simulator".to_string(),
+                                                value: simulator.clone(),
+                                            }
+                                        }
+                                        if let Some(simulated) = simulated {
+                                            MetadataItem {
+                                                icon: Clock3,
+                                                label: "In-sim time".to_string(),
+                                                value: simulated,
+                                            }
+                                        }
+                                        if !entry.notes.is_empty() {
+                                            MetadataItem {
+                                                icon: NotebookPen,
+                                                label: "Notes".to_string(),
+                                                value: entry.notes.clone(),
+                                            }
+                                        }
+                                        if let Some(coordinates) = coordinates {
+                                            MetadataItem {
+                                                icon: MapPin,
+                                                label: "Coordinates".to_string(),
+                                                value: coordinates,
+                                            }
+                                        }
+                                        MetadataItem {
+                                            icon: FolderOpen,
+                                            label: "File".to_string(),
+                                            value: entry.path.clone(),
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
-                    div { class: Styles::capture_date,
-                        CalendarDays { size: "14px" }
-                        span { "{created}" }
-                    }
-                    div { class: Styles::quick_facts,
-                        if let Some(aircraft) = &entry.aircraft {
-                            span { class: Styles::fact,
-                                Plane { size: "14px" }
-                                span { "{aircraft}" }
-                            }
-                        }
-                        if let Some(phase) = &entry.phase_of_flight {
-                            span { class: Styles::fact,
-                                PlaneTakeoff { size: "14px" }
-                                span { "{phase}" }
-                            }
-                        }
-                        if let Some(altitude) = entry.altitude {
-                            span { class: Styles::fact,
-                                ArrowUp { size: "14px" }
-                                span { "{altitude} ft" }
-                            }
-                        }
-                        if let Some(coordinates) = &coordinates {
-                            span { class: Styles::fact,
-                                MapPin { size: "14px" }
-                                span { "{coordinates}" }
-                            }
-                        }
-                    }
-                    if !entry.tags.is_empty() {
-                        div { class: Styles::tags,
-                            Tags { size: "14px" }
-                            for tag in &entry.tags {
-                                span { class: Styles::tag, "{tag}" }
-                            }
-                        }
-                    }
-                    details { class: Styles::metadata,
-                        summary {
-                            Info { size: "14px" }
-                            span { "More details" }
-                        }
-                        div { class: Styles::metadata_content,
-                            if let Some(simulator) = &entry.simulator {
-                                MetadataItem {
-                                    icon: Plane,
-                                    label: "Simulator".to_string(),
-                                    value: simulator.clone(),
+                    div { class: Styles::card_footer,
+                        div { class: Styles::quick_facts,
+                            if let Some(aircraft) = &entry.aircraft {
+                                span { class: Styles::fact,
+                                    Plane { size: "14px" }
+                                    span { "{aircraft}" }
                                 }
                             }
-                            if let Some(simulated) = simulated {
-                                MetadataItem {
-                                    icon: Clock3,
-                                    label: "In-sim time".to_string(),
-                                    value: simulated,
+                            if let Some(phase) = &entry.phase_of_flight {
+                                span { class: Styles::fact,
+                                    PlaneTakeoff { size: "14px" }
+                                    span { "{phase}" }
                                 }
                             }
-                            if !entry.notes.is_empty() {
-                                MetadataItem {
-                                    icon: NotebookPen,
-                                    label: "Notes".to_string(),
-                                    value: entry.notes.clone(),
+                            if let Some(altitude) = entry.altitude {
+                                span { class: Styles::fact,
+                                    ArrowUp { size: "14px" }
+                                    span { "{altitude} ft" }
                                 }
                             }
-                            if let Some(coordinates) = coordinates {
-                                MetadataItem {
-                                    icon: MapPin,
-                                    label: "Coordinates".to_string(),
-                                    value: coordinates,
+                        }
+                        if !entry.tags.is_empty() {
+                            div { class: Styles::tags,
+                                Tags { size: "14px" }
+                                for tag in &entry.tags {
+                                    span { class: Styles::tag, "{tag}" }
                                 }
                             }
-                            MetadataItem {
-                                icon: FolderOpen,
-                                label: "File".to_string(),
-                                value: entry.path.clone(),
-                            }
+                        }
+                        div { class: Styles::capture_date,
+                            CalendarDays { size: "14px" }
+                            span { "{created}" }
                         }
                     }
                 }
