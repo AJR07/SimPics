@@ -16,14 +16,3 @@ impl MigratorTrait for Migrator {
         ]
     }
 }
-
-pub struct AppMigrator;
-
-#[async_trait::async_trait]
-impl MigratorTrait for AppMigrator {
-    fn migrations() -> Vec<Box<dyn MigrationTrait>> {
-        vec![Box::new(
-            m20261205_144941_sim_properties_and_schema_overhaul::Migration,
-        )]
-    }
-}
