@@ -71,4 +71,25 @@ pub struct Model {
 
 }
 
+impl From<Model> for simpics_shared::ScreenshotEntry {
+    fn from(model: Model) -> Self {
+        Self {
+            id: model.id,
+            name: model.name,
+            date_file: model.date_file,
+            path: model.path,
+            is_favorite: model.is_favorite,
+            notes: model.notes,
+            tags: model.tags.0,
+            simulator: model.simulator,
+            aircraft: model.aircraft,
+            date_sim: model.date_sim,
+            phase_of_flight: model.phase_of_flight,
+            latitude: model.latitude,
+            longitude: model.longitude,
+            altitude: model.altitude,
+        }
+    }
+}
+
 impl ActiveModelBehavior for ActiveModel {}

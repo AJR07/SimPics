@@ -3,25 +3,27 @@ use std::fs;
 use tauri::AppHandle;
 
 use crate::{
-    db::{ commands, schema::screenshot::{ Model, OptionalModel } },
-    fs::utils::{ get_file_details, is_image_file },
+    db::{
+        commands,
+        schema::screenshot::{Model, OptionalModel},
+    },
+    fs::utils::{get_file_details, is_image_file},
 };
 
 use crate::store;
 
 pub fn full_scan(app: AppHandle) -> Result<Vec<Model>, String> {
-    let raw_screenshot_dir = match
-        store::commands::get_store_value(app, "screenshots_dir".to_string())
-    {
-        Ok(r) => {
-            tracing::info!("{}", format!("Full scan on directory: {}", r));
-            r
-        }
-        Err(e) => {
-            tracing::error!("Cannot get screenshots_dir");
-            return Err(e.to_string());
-        }
-    };
+    let raw_screenshot_dir =
+        match store::commands::get_store_value(app, "screenshots_dir".to_string()) {
+            Ok(r) => {
+                tracing::info!("{}", format!("Full scan on directory: {}", r));
+                r
+            }
+            Err(e) => {
+                tracing::error!("Cannot get screenshots_dir");
+                return Err(e.to_string());
+            }
+        };
     let screenshot_dir = match raw_screenshot_dir.as_str() {
         Some(r) => r,
         None => {
@@ -72,18 +74,18 @@ pub fn full_scan(app: AppHandle) -> Result<Vec<Model>, String> {
 
 pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
     // Complete a full scan - using spawn blocking for async results
-    let file_list = tauri::async_runtime
-        ::spawn_blocking(move || full_scan(app)).await
+    let file_list = tauri::async_runtime::spawn_blocking(move || full_scan(app))
+        .await
         .map_err(|e| e.to_string())??;
 
     // Get old data
-    let old_data = crate::db::commands::get_full_table().await.map_err(|e| e.to_string())?;
+    let old_data = crate::db::commands::get_all_models()
+        .await
+        .map_err(|e| e.to_string())?;
 
     // Index the DB rows by file name
-    let mut old_map: HashMap<String, Model> = old_data
-        .into_iter()
-        .map(|m| (m.name.clone(), m))
-        .collect();
+    let mut old_map: HashMap<String, Model> =
+        old_data.into_iter().map(|m| (m.name.clone(), m)).collect();
 
     let mut to_insert: Vec<Model> = Vec::new();
     let mut to_update: Vec<(i64, OptionalModel)> = Vec::new();
@@ -95,10 +97,10 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
 
             // 2. In both, but the date differs -> updated
             // (compare in seconds, see note below)
-            Some(old) if
-                old.date_file.timestamp() != scanned.date_file.timestamp() ||
-                old.path != scanned.path
-            => {
+            Some(old)
+                if old.date_file.timestamp() != scanned.date_file.timestamp()
+                    || old.path != scanned.path =>
+            {
                 to_update.push((
                     old.id,
                     OptionalModel {
@@ -162,7 +164,9 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
         let id = entry.id;
         match commands::delete_entry(id).await {
             Ok(true) => tracing::warn!("Deleted screenshot {id}"),
-            Ok(false) => tracing::warn!("Delete skipped, screenshot {id} is already gone from the DB"),
+            Ok(false) => {
+                tracing::warn!("Delete skipped, screenshot {id} is already gone from the DB")
+            }
             Err(e) => {
                 tracing::error!("Cannot delete screenshot {id} due to: {e}");
                 failures += 1;

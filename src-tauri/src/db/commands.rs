@@ -56,7 +56,11 @@ fn validate_coordinates(latitude: Option<i32>, longitude: Option<i32>) -> Result
 
 // If entry not found, returned as None
 #[tauri::command]
-pub async fn get_entry(id: i64) -> Result<Option<Model>, DbError> {
+pub async fn get_entry(id: i64) -> Result<Option<simpics_shared::ScreenshotEntry>, DbError> {
+    Ok(get_entry_model(id).await?.map(Into::into))
+}
+
+pub(crate) async fn get_entry_model(id: i64) -> Result<Option<Model>, DbError> {
     let db_conn = conn()?;
     Ok(Entity::find_by_id(id).one(db_conn).await?)
 }
@@ -162,10 +166,14 @@ pub async fn update_entry(id: i64, updated: OptionalModel) -> Result<bool, DbErr
 }
 
 #[tauri::command]
-pub async fn get_full_table() -> Result<Vec<Model>, DbError> {
+pub async fn get_full_table() -> Result<Vec<simpics_shared::ScreenshotEntry>, DbError> {
+    let rows = get_all_models().await?;
+    Ok(rows.into_iter().map(Into::into).collect())
+}
+
+pub(crate) async fn get_all_models() -> Result<Vec<Model>, DbError> {
     let db_conn = conn()?;
-    let res: Vec<Model> = Entity::find().all(db_conn).await?;
-    Ok(res)
+    Ok(Entity::find().all(db_conn).await?)
 }
 
 pub async fn close() -> Result<(), DbError> {

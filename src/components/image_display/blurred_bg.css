@@ -24,7 +24,7 @@
   box-sizing: border-box;
   padding: 0.75rem;
   color: white;
-  background: linear-gradient(transparent 25%, rgba(0, 0, 0, 0.78));
+  background: linear-gradient(transparent 12%, rgba(0, 0, 0, 0.84));
   transition: background-color ease-in 0.1s;
 }
 
@@ -36,10 +36,18 @@
 .details {
   display: flex;
   flex-direction: column;
-  gap: 0.2rem;
+  gap: 0.45rem;
   min-width: 0;
   width: 100%;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+}
+
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  min-width: 0;
 }
 
 .name {
@@ -49,16 +57,97 @@
   font-size: 0.95rem;
 }
 
-.date,
-.path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.favorite {
+  display: inline-flex;
+  flex: 0 0 auto;
+  color: #ff8291;
+}
+
+.capture-date {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
   font-size: 0.75rem;
 }
 
-.path {
-  opacity: 0.8;
+.quick-facts,
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.fact,
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+  max-width: 100%;
+  padding: 0.2rem 0.45rem;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.42);
+  font-size: 0.7rem;
+}
+
+.fact span,
+.tag {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tags {
+  font-size: 0.8rem;
+}
+
+.metadata {
+  font-size: 0.75rem;
+}
+
+.metadata summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  width: fit-content;
+  cursor: pointer;
+  opacity: 0.92;
+}
+
+.metadata-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-height: 6rem;
+  overflow-y: auto;
+  margin-top: 0.3rem;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 0.4rem;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.metadata-item {
+  display: grid;
+  grid-template-columns: 1rem auto minmax(0, 1fr);
+  align-items: start;
+  gap: 0.35rem;
+}
+
+.metadata-label {
+  opacity: 0.72;
+}
+
+.metadata-value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.metadata-value,
+.metadata-label {
+  font-size: 0.75rem;
 }
 
 .img-front {
