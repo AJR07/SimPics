@@ -1,6 +1,7 @@
 mod app;
 mod components;
 mod pages;
+mod services;
 mod utils;
 
 use app::App;

@@ -16,6 +16,8 @@ pub enum DbError {
     InvalidCoordinates,
     #[error("no update commanded")]
     NoCommandedUpdate,
+    #[error("file identity fields cannot be changed through the frontend")]
+    ImmutableScreenshotFields,
     #[error("failed to emit frontend event: {0}")] 
     EventEmit(String),
     #[error("database error: {0}")] Db(#[from] sea_orm::DbErr),

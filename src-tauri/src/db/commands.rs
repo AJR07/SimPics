@@ -1,6 +1,6 @@
 use crate::{
     db::{
-        schema::screenshot::{ActiveModel, Column, Entity, Model, OptionalModel},
+        schema::screenshot::{ActiveModel, Column, Entity, Model, OptionalModel, Tags},
         utils::{DB_CONN, DbError, conn, full_update_frontend},
     },
     fs,
@@ -112,8 +112,7 @@ pub async fn insert_entry(new_entry: Model) -> Result<(), DbError> {
     Ok(())
 }
 
-#[tauri::command]
-pub async fn update_entry(id: i64, updated: OptionalModel) -> Result<bool, DbError> {
+pub(crate) async fn update_entry_model(id: i64, updated: OptionalModel) -> Result<bool, DbError> {
     let db_conn = conn()?;
     let Some(current) = Entity::find_by_id(id).one(db_conn).await? else {
         return Ok(false);
@@ -163,6 +162,41 @@ pub async fn update_entry(id: i64, updated: OptionalModel) -> Result<bool, DbErr
     } else {
         Ok(false)
     }
+}
+
+#[tauri::command]
+pub async fn update_entry(
+    id: i64,
+    updated: simpics_shared::OptionalScreenshotEntry,
+) -> Result<bool, DbError> {
+    if updated.id.is_some()
+        || updated.name.is_some()
+        || updated.date_file.is_some()
+        || updated.path.is_some()
+    {
+        return Err(DbError::ImmutableScreenshotFields);
+    }
+
+    update_entry_model(
+        id,
+        OptionalModel {
+            id: None,
+            name: None,
+            date_file: None,
+            path: None,
+            is_favorite: updated.is_favorite,
+            notes: updated.notes,
+            tags: updated.tags.map(Tags),
+            simulator: updated.simulator,
+            aircraft: updated.aircraft,
+            date_sim: updated.date_sim,
+            phase_of_flight: updated.phase_of_flight,
+            latitude: updated.latitude,
+            longitude: updated.longitude,
+            altitude: updated.altitude,
+        },
+    )
+    .await
 }
 
 #[tauri::command]

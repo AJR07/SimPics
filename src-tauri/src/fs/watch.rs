@@ -134,7 +134,7 @@ async fn rename_entry(old_path: &Path, new_path: &Path) {
         }
     };
 
-    match db::commands::update_entry(entry.id, modify_obj).await {
+    match db::commands::update_entry_model(entry.id, modify_obj).await {
         Ok(true) => tracing::warn!("Updated {old_path_str} to {new_path_str}"),
         Ok(false) =>
             tracing::error!(

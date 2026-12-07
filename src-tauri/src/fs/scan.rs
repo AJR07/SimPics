@@ -150,7 +150,7 @@ pub async fn apply_full_changes(app: AppHandle) -> Result<(), String> {
     }
 
     for (id, patch) in to_update {
-        match commands::update_entry(id, patch.clone()).await {
+        match commands::update_entry_model(id, patch.clone()).await {
             Ok(true) => tracing::warn!("Updated {patch:?}"),
             Ok(false) => tracing::warn!("Update skipped, screenshot {id} is no longer in the DB"),
             Err(e) => {

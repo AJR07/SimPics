@@ -38,8 +38,13 @@ fn MetadataItem(props: MetadataItemProps) -> Element {
 }
 
 #[component]
-pub fn Blurred_Bg_Image(img: ScreenshotEntryData) -> Element {
+pub fn Blurred_Bg_Image(
+    img: ScreenshotEntryData,
+    on_favorite_toggle: EventHandler<(i64, bool)>,
+) -> Element {
     let entry = &img.entry;
+    let screenshot_id = entry.id;
+    let is_favorite = entry.is_favorite;
     let created = entry
         .date_file
         .with_timezone(&chrono::Local)
@@ -67,22 +72,13 @@ pub fn Blurred_Bg_Image(img: ScreenshotEntryData) -> Element {
                         div { class: Styles::title_row,
                             strong { class: Styles::name, "{entry.name}" }
                             div { class: Styles::title_actions,
-                                if entry.is_favorite {
-                                    span {
-                                        class: Styles::favorite,
-                                        title: "Favorited",
-                                        aria_label: "Favorited",
-                                        Heart { size: "17px" }
-                                    }
-                                } else {
-                                    button {
-                                        class: Styles::favorite_button,
-                                        r#type: "button",
-                                        title: "Add to favorites",
-                                        aria_label: "Add to favorites",
-                                        disabled: true,
-                                        Heart { size: "17px" }
-                                    }
+                                button {
+                                    class: if is_favorite { Styles::favorite } else { Styles::favorite_button },
+                                    r#type: "button",
+                                    title: if is_favorite { "Remove from favorites" } else { "Add to favorites" },
+                                    aria_label: if is_favorite { "Remove from favorites" } else { "Add to favorites" },
+                                    onclick: move |_| on_favorite_toggle.call((screenshot_id, !is_favorite)),
+                                    Heart { size: "17px" }
                                 }
                                 details { class: Styles::metadata,
                                     summary {

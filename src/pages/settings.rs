@@ -1,8 +1,6 @@
 use crate::components::{button::Button, input::Input, label::Label};
-use crate::utils::js_cmds;
+use crate::services::settings::{choose_screenshot_dir, get_screenshot_dir};
 use dioxus::prelude::*;
-use serde::Deserialize;
-use serde_json::json;
 
 #[css_module("/src/pages/settings.css")]
 struct Styles;
@@ -11,20 +9,6 @@ struct Styles;
 enum SaveIndicator {
     Success,
     Reverted,
-}
-
-#[derive(Deserialize)]
-pub struct ScreenshotResult {
-    valid: bool,
-    cur_path: String,
-}
-
-async fn get_screenshot_dir() -> Result<String, String> {
-    js_cmds::call("get_screenshot_dir", json!({})).await
-}
-
-async fn set_screenshot_dir() -> Result<ScreenshotResult, String> {
-    js_cmds::call::<ScreenshotResult>("req_screenshot_dir", json!({})).await
 }
 
 #[component]
@@ -68,7 +52,7 @@ pub fn Settings() -> Element {
                     is_saving.set(true);
 
                     spawn(async move {
-                        match set_screenshot_dir().await {
+                        match choose_screenshot_dir().await {
                             Ok(result) if result.valid => {
                                 screenshot_dir.set(result.cur_path);
                                 indicator.set(Some(SaveIndicator::Success));

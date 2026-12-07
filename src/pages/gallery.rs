@@ -1,10 +1,9 @@
 use dioxus::prelude::*;
-use serde_json::Value::Null;
-use simpics_shared::{ ScreenshotEntry, ScreenshotEntryData };
+use simpics_shared::{ OptionalScreenshotEntry, ScreenshotEntry, ScreenshotEntryData };
 use wasm_bindgen::{ JsValue, prelude::Closure };
 use std::{ cell::{ Cell, RefCell }, rc::Rc };
 
-use crate::{ components::image_display::Blurred_Bg_Image, utils::js_cmds };
+use crate::{ components::image_display::Blurred_Bg_Image, services, utils::js_cmds };
 
 #[css_module("/src/pages/gallery.css")]
 struct Styles;
@@ -73,7 +72,7 @@ pub fn Gallery() -> Element {
     // ^ Initial load, separate from the subscription so neither can block the other.
     // Only captures Copy signals, so no clones needed.
     use_future(move || async move {
-        match js_cmds::call::<Vec<ScreenshotEntry>>("get_full_table", Null).await {
+        match services::screenshots::get_all().await {
             Ok(list) => screenshot_list.set(Some(list)),
             Err(error) => status.set(Some(error)),
         }
@@ -95,7 +94,38 @@ pub fn Gallery() -> Element {
 
             div { class: Styles::grid,
                 for img in img_list {
-                    Blurred_Bg_Image { img }
+                    Blurred_Bg_Image {
+                        img,
+                        on_favorite_toggle: move |(id, is_favorite)| {
+                            spawn(async move {
+                                let updated = OptionalScreenshotEntry {
+                                    id: None,
+                                    name: None,
+                                    date_file: None,
+                                    path: None,
+                                    is_favorite: Some(is_favorite),
+                                    notes: None,
+                                    tags: None,
+                                    simulator: None,
+                                    aircraft: None,
+                                    date_sim: None,
+                                    phase_of_flight: None,
+                                    latitude: None,
+                                    longitude: None,
+                                    altitude: None,
+                                };
+                                match services::screenshots::update_entry(id, updated).await {
+                                    Ok(true) => {}
+                                    Ok(false) => status.set(Some(
+                                        "Screenshot no longer exists".to_string(),
+                                    )),
+                                    Err(error) => {
+                                        status.set(Some(format!("Failed to update favorite: {error}")))
+                                    }
+                                }
+                            });
+                        },
+                    }
                 }
             }
         }
