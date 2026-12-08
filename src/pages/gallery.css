@@ -24,3 +24,21 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.empty {
+  padding: 3rem 1rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* Root wrapper. While the sort & filter pop-up is open, make sure the page is tall
+   enough to contain it, even with 0 results (the pop-up is absolutely positioned and
+   would otherwise overflow a short page and get clipped / add a scrollbar). */
+.page {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.page:has([data-popup-open]) {
+  min-height: calc(min(36rem, 100vh - 7rem) + 5rem);
+}

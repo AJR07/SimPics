@@ -1,9 +1,16 @@
 use dioxus::prelude::*;
 use simpics_shared::{ OptionalScreenshotEntry, ScreenshotEntry, ScreenshotEntryData };
 use wasm_bindgen::{ JsValue, prelude::Closure };
-use std::{ cell::{ Cell, RefCell }, rc::Rc };
+use std::{ cell::{ Cell, RefCell }, collections::BTreeSet, rc::Rc };
 
-use crate::{ components::image_display::Blurred_Bg_Image, services, utils::js_cmds };
+use crate::{
+    components::{
+        gallery_controls::{ GalleryControls, ViewOptions },
+        image_display::Blurred_Bg_Image,
+    },
+    services,
+    utils::js_cmds,
+};
 
 #[css_module("/src/pages/gallery.css")]
 struct Styles;
@@ -13,6 +20,8 @@ pub fn Gallery() -> Element {
     // Reactive state: writing to a signal re-renders the component
     let mut status = use_signal(|| None::<String>);
     let mut screenshot_list = use_signal(|| None::<Vec<ScreenshotEntry>>);
+    // Search text, sort order and filters, edited by <GalleryControls>
+    let options = use_signal(ViewOptions::default);
 
     // use_hook runs once and persists across renders.
     // Rc = shared ownership between closures; Cell/RefCell = mutation through Rc.
@@ -78,23 +87,48 @@ pub fn Gallery() -> Element {
         }
     });
 
-    // Recomputed each render; flatten() yields nothing while the list is None
-    let img_list: Vec<ScreenshotEntryData> = screenshot_list
-        .read()
-        .iter()
-        .flatten()
-        .map(|s| s.with_data_path(js_cmds::convert_file_src(&s.path)))
-        .collect();
+    // Every tag in the library, for the filter chips.
+    let all_tags = use_memo(move || {
+        let list = screenshot_list.read();
+        let tags: BTreeSet<&String> = list.iter().flatten().flat_map(|s| &s.tags).collect();
+        tags.into_iter().cloned().collect::<Vec<String>>()
+    });
+
+    // Filter + sort, then resolve file paths. Only re-runs when the list or the options change,
+    // not on every render. The id is the key, so cards keep their identity when the order changes.
+    let visible = use_memo(move || {
+        let list = screenshot_list.read();
+        let entries: &[ScreenshotEntry] = match &*list {
+            Some(entries) => entries,
+            None => &[],
+        };
+        let matched = options.read().apply(entries);
+        matched
+            .into_iter()
+            .map(|s| (s.id, s.with_data_path(js_cmds::convert_file_src(&s.path))))
+            .collect::<Vec<(i64, ScreenshotEntryData)>>()
+    });
+
+    let shown = visible.read().len();
+    let total = screenshot_list.read().iter().flatten().count();
 
     rsx! {
-        div {
+        div { class: Styles::page,
+            GalleryControls {
+                options,
+                tags: all_tags(),
+                shown,
+                total,
+            }
+
             if let Some(msg) = status() {
                 p { "{msg}" }
             }
 
             div { class: Styles::grid,
-                for img in img_list {
+                for (id , img) in visible() {
                     Blurred_Bg_Image {
+                        key: "{id}",
                         img,
                         on_favorite_toggle: move |(id, is_favorite)| {
                             spawn(async move {
@@ -116,9 +150,7 @@ pub fn Gallery() -> Element {
                                 };
                                 match services::screenshots::update_entry(id, updated).await {
                                     Ok(true) => {}
-                                    Ok(false) => status.set(Some(
-                                        "Screenshot no longer exists".to_string(),
-                                    )),
+                                    Ok(false) => status.set(Some("Screenshot no longer exists".to_string())),
                                     Err(error) => {
                                         status.set(Some(format!("Failed to update favorite: {error}")))
                                     }
@@ -127,6 +159,10 @@ pub fn Gallery() -> Element {
                         },
                     }
                 }
+            }
+
+            if shown == 0 && total > 0 {
+                p { class: Styles::empty, "No screenshots match these filters." }
             }
         }
     }

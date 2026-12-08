@@ -4,3 +4,4 @@ pub mod input;
 pub mod label;
 pub mod navbar;
 pub mod image_display;
+pub mod gallery_controls;
